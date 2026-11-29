@@ -35,8 +35,10 @@
   .lead{color:var(--muted);max-width:620px;font-size:1.05rem}
 
   /* background canvas */
-  #flow{position:fixed;inset:0;z-index:-2;opacity:.55}
-  .grain{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% -10%,rgba(123,92,255,.18),transparent 60%),radial-gradient(ellipse at 100% 100%,rgba(255,47,214,.08),transparent 50%)}
+  #flow{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:.6;pointer-events:none}
+  .grain{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% -10%,rgba(123,92,255,.18),transparent 60%),radial-gradient(ellipse at 100% 100%,rgba(255,47,214,.08),transparent 50%)}
+  header,section,.marquee,footer{position:relative;z-index:1}
+  .hero{overflow:hidden}
 
   /* nav */
   nav{position:fixed;top:0;left:0;right:0;z-index:50;transition:.4s;padding-top:env(safe-area-inset-top,0px);background:rgba(5,6,10,.55);backdrop-filter:blur(12px)}
@@ -561,11 +563,18 @@ setInterval(() => { document.getElementById('gu').textContent = (97.8 + Math.ran
 
 // flowing paint-particle background
 const c = document.getElementById('flow'), ctx = c.getContext('2d');
-let W, H, pts = [];
+let W = 0, H = 0, pts = [];
 const cols = ['#2ff3ff', '#7b5cff', '#ff2fd6', '#e8c27a'];
 function size() {
-  W = c.width = innerWidth; H = c.height = innerHeight;
-  pts = Array.from({ length: Math.min(110, W / 12) }, () => ({ x: Math.random() * W, y: Math.random() * H, c: cols[Math.random() * 4 | 0], s: Math.random() * 1.4 + .3 }));
+  const w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
+  // phones fire resize while scrolling (toolbar shows/hides); only rebuild on a real size change
+  if (Math.abs(w - W) < 2 && Math.abs(h - H) < 120 && pts.length) return;
+  W = w; H = h;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H);
+  pts = Array.from({ length: Math.round(Math.max(70, Math.min(140, W / 9))) }, () => ({ x: Math.random() * W, y: Math.random() * H, c: cols[Math.random() * 4 | 0], s: Math.random() * 1.4 + .3 }));
 }
 size(); addEventListener('resize', size);
 let t = 0;
@@ -576,7 +585,7 @@ let t = 0;
     const a = Math.sin(p.x * .003 + t) * Math.cos(p.y * .003 - t) * Math.PI * 2;
     p.x += Math.cos(a) * p.s; p.y += Math.sin(a) * p.s;
     if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) { p.x = Math.random() * W; p.y = Math.random() * H; }
-    ctx.fillStyle = p.c; ctx.globalAlpha = .55; ctx.fillRect(p.x, p.y, 1.6, 1.6);
+    ctx.fillStyle = p.c; ctx.globalAlpha = .7; ctx.fillRect(p.x, p.y, 2, 2);
   }
   ctx.globalAlpha = 1;
   requestAnimationFrame(draw);
